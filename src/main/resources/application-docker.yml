@@ -1,0 +1,102 @@
+logging:
+  level:
+    root: INFO
+    br.com.lojasrenner.isl: DEBUG
+    br.com.lojasrenner.isl.isl.order.service.config.FeignConfiguration: DEBUG
+
+management:
+  server:
+    port: 9090
+  endpoints:
+    web:
+      exposure:
+        include: "health,info,metrics"
+  health:
+    rabbit:
+      enabled: false
+
+server:
+  port: 8080
+  undertow:
+    worker-threads: 512
+
+oauth-server: ${OAUTH_SERVER_URI:http://cn16.lojasrenner.com.br:30500/api/uaa}
+
+security:
+  oauth2:
+    resource:
+      jwt:
+        key-value: ${VERIFIER_KEY}
+
+  datasource:
+    hikari:
+      minimum-idle: 10
+      maximum-pool-size: 30
+      connectionTimeout: 10000
+    url: ${DATASOURCE_URL_OL31}
+    username: null
+    password: null
+
+spring:
+  main:
+    banner-mode: "off"
+
+  redis:
+    password: ${REDIS_PASSWORD:}
+
+  datasource:
+    hikari:
+      minimum-idle: 10
+      maximum-pool-size: 30
+      connectionTimeout: 10000
+    url: ${DATASOURCE_URL_OL31}
+    username: null
+    password: null
+
+  rabbitmq:
+    addresses: ${RABBIT_ADDRESS}
+
+client:
+  applicationName: ISL-APP
+  oms:
+    service-uri: ${ISL_OMS_ADAPTER_URL:https://api-islhml.lojasrenner.com.br/api/oms-adapter}
+  retire-na-loja:
+    service-uri: ${RETIRE_NA_LOJA_URL:https://api-islhml.lojasrenner.com.br/api/retirenaloja}
+  rma:
+    service-uri: ${RMA_URL:https://api-islhml.lojasrenner.com.br/api/lrsa-product-return}
+    base-context: /api
+  storecredit:
+    service-uri: ${STORE_CREDIT_URL:https://api-islhml.lojasrenner.com.br/api/lrsa-product-return}
+    base-context: /api
+  truevue:
+    service-uri: ${TRUEVUE_URL:https://api-islhml.lojasrenner.com.br/api/isl-truevue}
+    wsdl-url: ${TRUEVUE_WSDL_URL:https://truevue-renner-hml.tycois.com.br:41443/dm/services/DataManagerWebService?wsdl}
+    max-retries: ${TRUEVUE_MAX_RETRIES:3}
+  auth:
+    service-uri: ${ISL_AUTH_URL:https://api-islhml.lojasrenner.com.br/api/isl-auth}
+    required-permission: exchange-operation
+    token-expiration-minutes: ${AUTH_TOKEN_EXPIRATION:30}
+  release-notes:
+    service-uri: ${RELEASE_NOTES_URL:https://api-islhml.lojasrenner.com.br/api/order}
+    base-context: /api/order
+    display-period-months: ${RELEASE_NOTES_DISPLAY_MONTHS:6}
+
+dissolution:
+  config:
+    expiredRetireDays: 10
+    expiredRetireEnabled: true
+    lossesQueueDays: 90
+    lossesQueueEnabled: true
+    vtMaxRetries: 3
+    vtGenerationEnabled: true
+    vtTimeout: 30000
+    rmaGenerationEnabled: true
+    rmaTimeout: 30000
+    autoStockIntegration: true
+    expiredOrdersCron: "0 0 0 * * *"
+    deliveryFailureCron: "0 0 1 * * *"
+    lossesOrdersCron: "0 0 2 * * *"
+    schedulersEnabled: true
+    auditingEnabled: true
+    detailedLogsEnabled: true
+    logRetention: 90

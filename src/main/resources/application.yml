@@ -1,0 +1,158 @@
+logging:
+  level:
+    root: INFO
+    br.com.lojasrenner.isl: DEBUG
+
+springfox:
+  documentation:
+    swagger.v2.path: /swagger.json
+    info:
+      title: isl-devolution
+      description: Documentação do serviço de isl-devolution.
+      version: 1.0
+    base-package: br.com.lojasrenner.isldevolution
+
+
+oauth-server: ${OAUTH_SERVER_URI:https://api-islhml.lojasrenner.com.br/api/uaa}
+
+security:
+  oauth2:
+    resource:
+      user-info-uri: ${oauth-server}/userinfo
+      jwt:
+        key-uri: ${oauth-server}/oauth/token_key
+
+
+server:
+  context-path: /devolution
+  compression:
+    enabled: true
+  port: ${SERVER_PORT:8071}
+
+spring:
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+
+  datasource:
+    continue-on-error: true
+    hikari: #https://github.com/brettwooldridge/HikariCP#configuration-knobs-baby
+      minimum-idle: 2
+    # BD HML
+    url: ${DATASOURCE_URL_OL31:jdbc:oracle:thin:@db187.lojasrenner.com.br:1521/ol31hml}
+    username: ${ORACLE_USERNAME:ISL_ORDER_OWNER}
+    password: ${ORACLE_PASSWORD:R3nn3r#2019}
+#    url: ${DATASOURCE_URL_OL31:jdbc:oracle:thin:@db189.lojasrenner.com.br:1521/ol31dsv}
+#    username: ${ORACLE_USERNAME:ISL_DEVOLUTION_RUN}
+#    password: ${ORACLE_PASSWORD:Rei_Ot1610}
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        default_schema: ${ORACLE_DEFAULT_SCHEMA:ISL_ORDER_OWNER}
+  jmx:
+    enabled: false
+
+  messages:
+    basename: i18n/messages
+    use-code-as-default-message: true
+
+  rabbitmq:
+    addresses: ${RABBIT_ADDRESS:localhost:5672}
+    username: ${RABBIT_USERNAME:guest}
+    password: ${RABBIT_PASSWORD:guest}
+    virtual-host: ${RABBIT_VIRTUAL_HOST:isl}
+    listener:
+      simple:
+        default-requeue-rejected: false
+        concurrency: 5
+        retry:
+          enabled: true
+          initial-interval: 5000
+          max-attempts: 3
+          multiplier: 1.8
+
+feign:
+  client:
+    config:
+      default:
+        loggerLevel: FULL
+      intelipost-client:
+        connectTimeout: ${INTELIPOST_CONNECTION_TIMEOUT:5000}
+        readTimeout: ${INTELIPOST_READ_TIMEOUT:20000}
+      storecredit-client:
+        connectTimeout: ${STORECREDIT_CONNECT_TIMEOUT:5000}
+        readTimeout: ${STORECREDIT_READ_TIMEOUT:30000}
+      rma-client:
+        connectTimeout: ${RMA_CONNECT_TIMEOUT:5000}
+        readTimeout: ${RMA_READ_TIMEOUT:30000}
+      oms-client:
+        connectTimeout: ${OMS_CONNECT_TIMEOUT:5000}
+        readTimeout: ${OMS_READ_TIMEOUT:20000}
+      auth-client:
+        connectTimeout: ${AUTH_CONNECT_TIMEOUT:5000}
+        readTimeout: ${AUTH_READ_TIMEOUT:10000}
+      release-notes-client:
+        connectTimeout: ${RELEASE_NOTES_CONNECT_TIMEOUT:5000}
+        readTimeout: ${RELEASE_NOTES_READ_TIMEOUT:10000}
+      truevue-client:
+        connectTimeout: ${TRUEVUE_CONNECT_TIMEOUT:5000}
+        readTimeout: ${TRUEVUE_READ_TIMEOUT:30000}
+
+client:
+  applicationName: ISL-APP
+  oms:
+    service-uri: ${ISL_OMS_ADAPTER_URL:https://api-islhml.lojasrenner.com.br/api/oms-adapter}
+  retire-na-loja:
+    service-uri: ${RETIRE_NA_LOJA_URL:https://api-islhml.lojasrenner.com.br/api/retirenaloja}
+  truevue:
+    endpoint: ${TRUEVUE_ENDPOINT:https://truevue-api.example.com/UpdateItemLocation}
+    username: ${TRUEVUE_USERNAME:901363}
+    password: ${TRUEVUE_PASSWORD:hml1234}
+    location-name: ${TRUEVUE_LOCATION_NAME:Area de Vendas}
+    timeout-seconds: ${TRUEVUE_TIMEOUT_SECONDS:30}
+  rma:
+    service-uri: ${RMA_URL:https://api-islhml.lojasrenner.com.br/api/lrsa-product-return}
+    base-context: /api
+  storecredit:
+    service-uri: ${STORE_CREDIT_URL:https://api-islhml.lojasrenner.com.br/api/lrsa-product-return}
+    base-context: /api
+  truevueapi:
+    service-uri: ${TRUEVUE_URL:https://api-islhml.lojasrenner.com.br/api/isl-truevue}
+    wsdl-url: ${TRUEVUE_WSDL_URL:https://truevue-renner-hml.tycois.com.br:41443/dm/services/DataManagerWebService?wsdl}
+    max-retries: ${TRUEVUE_MAX_RETRIES:3}
+  auth:
+    service-uri: ${ISL_AUTH_URL:https://api-islhml.lojasrenner.com.br/api/isl-auth}
+    required-permission: exchange-operation
+    token-expiration-minutes: ${AUTH_TOKEN_EXPIRATION:30}
+  release-notes:
+    service-uri: ${RELEASE_NOTES_URL:https://api-islhml.lojasrenner.com.br/api/order}
+    base-context: /api/order
+    display-period-months: ${RELEASE_NOTES_DISPLAY_MONTHS:6}
+
+dissolution:
+  config:
+    expiredRetireDays: 10
+    expiredRetireEnabled: true
+    lossesQueueDays: 90
+    lossesQueueEnabled: true
+    vtMaxRetries: 3
+    vtGenerationEnabled: true
+    vtTimeout: 30000
+    rmaGenerationEnabled: true
+    rmaTimeout: 30000
+    autoStockIntegration: true
+    expiredOrdersCron: "0 0 0 * * *"
+    deliveryFailureCron: "0 0 1 * * *"
+    lossesOrdersCron: "0 0 2 * * *"
+    schedulersEnabled: true
+    auditingEnabled: true
+    detailedLogsEnabled: true
+    logRetention: 90
+    enabled-stores:
+      - "001"
+      - "013"
+      - "045"
+    vt-retry-backoff-ms: 2000

@@ -1,0 +1,97 @@
+apiVersion: extensions/v1beta1
+kind: Deployment
+metadata:
+  labels:
+    name: isl-devolution
+    type: api
+  name: isl-devolution
+  namespace: isl
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      name: isl-devolution
+  strategy:
+    rollingUpdate:
+      maxSurge: 50%
+      maxUnavailable: 50%
+    type: RollingUpdate
+  template:
+    metadata:
+      creationTimestamp: null
+      labels:
+        name: isl-devolution
+    spec:
+      containers:
+      - env:
+        - name: CI_COMMIT_SHA
+          value: a7be3a3af1f42a5c86d252971bd01b09a9b6e192
+        - name: SPRING_CONFIG_LOCATION
+          value: /config/bridge-credentials.yaml
+        - name: JAVA_OPTIONS
+          value: -Doracle.net.wallet_location=/wallet
+        envFrom:
+        - configMapRef:
+            name: ol31-config
+        - configMapRef:
+            name: isl-ff-config
+            optional: true
+        - secretRef:
+            name: isl-auth-server-keys
+        - secretRef:
+            name: isl-rabbitmq-config
+        image: docker-repo.lojasrenner.com.br:5000/in-store-logistics/isl-devolution
+        imagePullPolicy: Always
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /health
+            port: 9090
+            scheme: HTTP
+          initialDelaySeconds: 120
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 1
+        name: isl-devolution
+        ports:
+        - containerPort: 8080
+          name: app
+          protocol: TCP
+        - containerPort: 9090
+          name: monitoring
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 10
+          httpGet:
+            path: /health
+            port: 9090
+            scheme: HTTP
+          initialDelaySeconds: 40
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 1
+        resources:
+          limits:
+            cpu: "1"
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 195Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+          - mountPath: /wallet
+            name: db-wallet
+      dnsPolicy: ClusterFirst
+      imagePullSecrets:
+      - name: lojasrennerregistry
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: db-wallet
+          secret:
+            defaultMode: 511
+            secretName: isl-devolution-wallet

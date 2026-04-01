@@ -1,0 +1,14 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: isl-devolution
+  labels:
+    name: isl-devolution
+    system: isl
+spec:
+  ports:
+    - port: 80
+      targetPort: 8080
+  selector:
+    name: isl-devolution

@@ -1,0 +1,79 @@
+-- ====================================
+-- DML ORACLE - EXISTING COLUMNS
+-- Script: V001__ADD_STORE_CREDIT_AND_RMA_COLUMNS.sql
+-- Data: 2024-03-23
+-- Database: Oracle
+-- Descrição: Adiciona as 8 colunas já existentes na classe Order
+-- ====================================
+
+-- ====================================
+-- STEP 1: Adicionar as 8 Colunas Existentes
+-- ====================================
+
+ALTER TABLE ISL_ORDER_OWNER.ORDERR
+ADD (
+    STORE_CREDIT_CODE VARCHAR2(100),
+    STORE_CODE_GENERATED TIMESTAMP(6) WITH TIME ZONE,
+    RMA_CODE VARCHAR2(100),
+    RMA_STATUS VARCHAR2(50),
+    RMA_CODE_GENERATED TIMESTAMP(6) WITH TIME ZONE,
+    DISSOLUTION_DATE TIMESTAMP(6) WITH TIME ZONE,
+    DISSOLUTION_STATUS VARCHAR2(50),
+    DISSOLUTION_REASON_TYPE VARCHAR2(100),
+    LOGISTICS_STATUS VARCHAR2(100),
+    LAST_LOGISTICS_UPDATE TIMESTAMP WITH TIME ZONE,
+    UPDATED_AT TIMESTAMP WITH TIME ZONE
+);
+
+-- ====================================
+-- STEP 2: Criar Índices
+-- ====================================
+
+CREATE INDEX IDX_ORDERR_STORE_CREDIT_CODE ON ISL_ORDER_OWNER.ORDERR(STORE_CREDIT_CODE);
+CREATE INDEX IDX_ORDERR_RMA_CODE ON ISL_ORDER_OWNER.ORDERR(RMA_CODE);
+CREATE INDEX IDX_ORDERR_RMA_STATUS ON ISL_ORDER_OWNER.ORDERR(RMA_STATUS);
+CREATE INDEX IDX_ORDERR_DISSOLUTION_DATE ON ISL_ORDER_OWNER.ORDERR(DISSOLUTION_DATE);
+CREATE INDEX IDX_ORDERR_DISSOLUTION_STATUS ON ISL_ORDER_OWNER.ORDERR(DISSOLUTION_STATUS);
+CREATE INDEX ISL_ORDER_OWNER.IDX_ORDER_LOGISTICS_STATUS ON ISL_ORDER_OWNER.ORDERR (LOGISTICS_STATUS);
+CREATE INDEX ISL_ORDER_OWNER.IDX_ORDER_DISSOLUTION ON ISL_ORDER_OWNER.ORDERR (STATUS, DISSOLUTION_DATE, DISSOLUTION_STATUS);
+
+-- ====================================
+-- STEP 3: Adicionar Comentários
+-- ====================================
+
+COMMENT ON COLUMN ORDERR.STORE_CREDIT_CODE IS 'Código do crédito em loja gerado';
+COMMENT ON COLUMN ORDERR.STORE_CODE_GENERATED IS 'Data e hora de geração do código de crédito em loja';
+COMMENT ON COLUMN ORDERR.RMA_CODE IS 'Código da Autorização de Devolução (RMA)';
+COMMENT ON COLUMN ORDERR.RMA_STATUS IS 'Status da RMA (PENDING, APPROVED, REJECTED, COMPLETED)';
+COMMENT ON COLUMN ORDERR.RMA_CODE_GENERATED IS 'Data e hora de geração do código RMA';
+COMMENT ON COLUMN ORDERR.DISSOLUTION_DATE IS 'Data e hora de início do fluxo de desfazimento';
+COMMENT ON COLUMN ORDERR.DISSOLUTION_STATUS IS 'Status do desfazimento (PENDING, IN_PROGRESS, COMPLETED, FAILED)';
+COMMENT ON COLUMN ORDERR.DISSOLUTION_REASON_TYPE IS 'Tipo/Motivo do desfazimento (EXPIRATION, DELIVERY_FAILURE, etc)';
+COMMENT ON COLUMN ISL_ORDER_OWNER.ORDERR.LOGISTICS_STATUS IS 'Status logístico do pedido (Intelipost): EM_DEVOLUCAO, DEVOLUCAO_ACORDO_COMERCIAL, ENTREGUE, etc.';
+COMMENT ON COLUMN ISL_ORDER_OWNER.ORDERR.LAST_LOGISTICS_UPDATE IS 'Data/hora da última atualização de status logístico recebida';
+
+-- ====================================
+-- STEP 4: Commit
+-- ====================================
+
+COMMIT;
+
+-- ====================================
+-- SUMMARY
+-- ====================================
+/*
+Colunas Adicionadas: 8
+
+1. STORE_CREDIT_CODE - VARCHAR2(100) - Código crédito loja
+2. STORE_CODE_GENERATED - TIMESTAMP - Data geração crédito
+3. RMA_CODE - VARCHAR2(100) - Código RMA
+4. RMA_STATUS - VARCHAR2(50) - Status RMA
+5. RMA_CODE_GENERATED - TIMESTAMP - Data geração RMA
+6. DISSOLUTION_DATE - TIMESTAMP - Data dissolução
+7. DISSOLUTION_STATUS - VARCHAR2(50) - Status dissolução
+8. DISSOLUTION_REASON_TYPE - VARCHAR2(100) - Tipo razão
+
+Índices Criados: 5
+
+Total: 8 colunas + 5 índices
+*/

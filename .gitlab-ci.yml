@@ -1,0 +1,217 @@
+image: docker-repo.lojasrenner.com.br:5000/java:11-jdk
+stages:
+  - qa
+  - package
+  - deploy
+cache:
+  paths:
+    - target/
+
+junit:
+  stage: qa
+  script:
+    - mvn -U -B clean test
+
+#configurar sonar
+#sonar:
+#  stage: qa
+#  script:
+#    - mvn -U -B clean verify sonar:sonar -Dsonar.projectKey=br.com.lojasrenner.isl:order -Dsonar.host.url=http://sonar.oljasrenner.com.br:9000 -Dsonar.login=4e708b6cd100ed5611924c011db4fc0786179891 -DargLine="-Xms512M -Xmx1024M -Xss4M"
+#  only:
+#    - /^release.*$/
+#    - /^fix.*$/
+
+package:
+  stage: package
+  script:
+    - mvn -B clean package -Dmaven.test.skip=true -DCI_COMMIT_SHA=$CI_COMMIT_SHA
+  artifacts:
+    when: on_success
+    paths:
+      - 'target/Dockerfile'
+      - 'target/*.jar'
+      - 'target/deployment.yml'
+      - 'target/service.yml'
+    expire_in: 5 mins
+  only:
+    - /^develop.*$/
+    - /^release.*$/
+    - /^release-candidate.*$/
+    - /^fix.*$/
+    - /^e2e.*$/
+    - /^feature/posop/eer/dev.*$/
+    - /hml.*$/
+
+deploy-dsv:
+  stage: deploy
+  script:
+    - export PROJECT_VERSION="$(mvn -B -q -Dexec.executable='echo' -Dexec.args='${project.version}' --non-recursive org.codehaus.mojo:exec-maven-plugin:exec)"
+    - export CI_PROPERTIES=$(python -c "import urllib; print urllib.quote('''$(env)''')")
+    - cp target/*.yml .
+    - "curl -u $JENKINS_USER_APITOKEN -X POST $JENKINS_JOB_URL --data token=$JENKINS_JOB_TOKEN --data-urlencode json=\"{\\\"parameter\\\": [{\\\"name\\\":\\\"CI_PROPERTIES\\\", \\\"value\\\":\\\"${CI_PROPERTIES}\\\"}]}\""
+  environment:
+    name: dsv
+  artifacts:
+    when: on_success
+    paths:
+      - 'target/Dockerfile'
+      - 'target/*.jar'
+      - 'deployment.yml'
+      - 'service.yml'
+    expire_in: 60 mins
+  only:
+    - /^develop.*$/
+    - /^develop$/
+
+deploy-hml:
+  stage: deploy
+  script:
+    - export PROJECT_VERSION="$(mvn -B -q -Dexec.executable='echo' -Dexec.args='${project.version}' --non-recursive org.codehaus.mojo:exec-maven-plugin:exec)"
+    - export CI_PROPERTIES=$(python -c "import urllib; print urllib.quote('''$(env)''')")
+    - cp target/*.yml .
+    - "curl -u $JENKINS_USER_APITOKEN -X POST $JENKINS_JOB_URL_HML --data token=$JENKINS_JOB_TOKEN --data-urlencode json=\"{\\\"parameter\\\": [{\\\"name\\\":\\\"CI_PROPERTIES\\\", \\\"value\\\":\\\"${CI_PROPERTIES}\\\"}]}\""
+  environment:
+    name: hml
+  artifacts:
+    when: on_success
+    paths:
+      - 'target/Dockerfile'
+      - 'target/*.jar'
+      - 'deployment.yml'
+      - 'service.yml'
+    expire_in: 1 days
+  only:
+    - /^release.*$/
+    - /^release-candidate.*$/
+    - /^fix.*$/
+
+deploy-posop-dev:
+  stage: deploy
+  script:
+    - export PROJECT_VERSION="$(mvn -B -q -Dexec.executable='echo' -Dexec.args='${project.version}' --non-recursive org.codehaus.mojo:exec-maven-plugin:exec)"
+    - export CI_PROPERTIES=$(python -c "import urllib; print urllib.quote('''$(env)''')")
+    - cp target/*.yml .
+    - "curl -u $JENKINS_USER_APITOKEN -X POST $JENKINS_JOB_URL_POSOP_DEV --data token=$JENKINS_JOB_TOKEN --data-urlencode json=\"{\\\"parameter\\\": [{\\\"name\\\":\\\"CI_PROPERTIES\\\", \\\"value\\\":\\\"${CI_PROPERTIES}\\\"}]}\""
+  environment:
+    name: posop-dev
+  artifacts:
+    when: on_success
+    paths:
+      - 'target/Dockerfile'
+      - 'target/*.jar'
+      - 'deployment.yml'
+      - 'service.yml'
+    expire_in: 1 days
+  only:
+    - /^feature/posop/eer/dev.*$/
+
+deploy-posop-hml:
+  stage: deploy
+  when: manual
+  script:
+    - export PROJECT_VERSION="$(mvn -B -q -Dexec.executable='echo' -Dexec.args='${project.version}' --non-recursive org.codehaus.mojo:exec-maven-plugin:exec)"
+    - export CI_PROPERTIES=$(python -c "import urllib; print urllib.quote('''$(env)''')")
+    - cp target/*.yml .
+    - "curl -u $JENKINS_USER_APITOKEN -X POST $JENKINS_JOB_URL_POSOP_HML --data token=$JENKINS_JOB_TOKEN --data-urlencode json=\"{\\\"parameter\\\": [{\\\"name\\\":\\\"CI_PROPERTIES\\\", \\\"value\\\":\\\"${CI_PROPERTIES}\\\"}]}\""
+  environment:
+    name: posop-hml
+  artifacts:
+    when: on_success
+    paths:
+      - 'target/Dockerfile'
+      - 'target/*.jar'
+      - 'deployment.yml'
+      - 'service.yml'
+    expire_in: 1 days
+  only:
+    - /hml.*$/
+
+deploy-tst:
+  stage: deploy
+  script:
+    - export PROJECT_VERSION="$(mvn -B -q -Dexec.executable='echo' -Dexec.args='${project.version}' --non-recursive org.codehaus.mojo:exec-maven-plugin:exec)"
+    - export CI_PROPERTIES=$(python -c "import urllib; print urllib.quote('''$(env)''')")
+    - cp target/*.yml .
+    - "curl -u $JENKINS_USER_APITOKEN -X POST $JENKINS_JOB_URL_TST --data token=$JENKINS_JOB_TOKEN --data-urlencode json=\"{\\\"parameter\\\": [{\\\"name\\\":\\\"CI_PROPERTIES\\\", \\\"value\\\":\\\"${CI_PROPERTIES}\\\"}]}\""
+  environment:
+    name: tst
+  artifacts:
+    when: on_success
+    paths:
+      - 'target/Dockerfile'
+      - 'target/*.jar'
+      - 'deployment.yml'
+      - 'service.yml'
+    expire_in: 60 mins
+  only:
+    - /^e2e-develop.*$/
+
+deploy-e2e:
+  stage: deploy
+  script:
+    - export PROJECT_VERSION="$(mvn -B -q -Dexec.executable='echo' -Dexec.args='${project.version}' --non-recursive org.codehaus.mojo:exec-maven-plugin:exec)"
+    - export CI_PROPERTIES=$(python -c "import urllib; print urllib.quote('''$(env)''')")
+    - cp target/*.yml .
+    - "curl -u $JENKINS_USER_APITOKEN -X POST $JENKINS_JOB_URL_E2E --data token=$JENKINS_JOB_TOKEN --data-urlencode json=\"{\\\"parameter\\\": [{\\\"name\\\":\\\"CI_PROPERTIES\\\", \\\"value\\\":\\\"${CI_PROPERTIES}\\\"}]}\""
+  environment:
+    name: e2e
+  artifacts:
+    when: on_success
+    paths:
+      - 'target/Dockerfile'
+      - 'target/*.jar'
+      - 'deployment.yml'
+      - 'service.yml'
+    expire_in: 1 days
+  only:
+    - /^e2e-release.*$/
+
+deploy-hml-plata:
+  stage: deploy
+  when: manual
+  script:
+    - export PROJECT_VERSION="$(mvn -B -q -Dexec.executable='echo' -Dexec.args='${project.version}' --non-recursive org.codehaus.mojo:exec-maven-plugin:exec)"
+    - export CI_PROPERTIES=$(python -c "import urllib; print urllib.quote('''$(env)''')")
+    - cp target/*.yml .
+    - "curl -u $JENKINS_USER_APITOKEN -X POST $JENKINS_JOB_URL_HML_PLATA --data token=$JENKINS_JOB_TOKEN --data-urlencode json=\"{\\\"parameter\\\": [{\\\"name\\\":\\\"CI_PROPERTIES\\\", \\\"value\\\":\\\"${CI_PROPERTIES}\\\"}]}\""
+  environment:
+    name: hml
+  artifacts:
+    when: on_success
+    paths:
+      - 'target/Dockerfile'
+      - 'target/*.jar'
+      - 'deployment.yml'
+      - 'service.yml'
+    expire_in: 1 days
+  only:
+    - /^develop.*$/
+
+deploy-hml-oke:
+  stage: deploy
+  when: manual
+  script:
+    - export PROJECT_VERSION="$(mvn -B -q -Dexec.executable='echo' -Dexec.args='${project.version}' --non-recursive org.codehaus.mojo:exec-maven-plugin:exec)"
+    - export CI_PROPERTIES=$(python -c "import urllib; print urllib.quote('''$(env)''')")
+    - cp -ru target/hml .
+    - cp -ru target/prd .
+    - "curl -u $JENKINS_USER_APITOKEN -X POST $JENKINS_JOB_URL_HML_OCI --data token=$JENKINS_JOB_OCI_TOKEN --data-urlencode json=\"{\\\"parameter\\\": [{\\\"name\\\":\\\"CI_PROPERTIES\\\", \\\"value\\\":\\\"${CI_PROPERTIES}\\\"}]}\""
+  environment:
+    name: hml
+  artifacts:
+    when: on_success
+    paths:
+      - 'src/database'
+      - 'target/Dockerfile'
+      - 'target/*.jar'
+      - 'deployment.yml'
+      - 'service.yml'
+      - target/*.jar
+      - hml/*.yml
+      - prd/*.yml
+    expire_in: 1 days
+  only:
+    - /^release.*$/
+    - /^release-candidate.*$/
+    - /^fix.*$/
+    - oke-pipeline
