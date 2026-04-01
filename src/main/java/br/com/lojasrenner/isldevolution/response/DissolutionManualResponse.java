@@ -12,7 +12,7 @@ public class DissolutionManualResponse {
     private Boolean success;
     private String message;
     private String orderCode;
-    private String vtCode;
+    private String storeCreditCode;
     private String rmaCode;
     private ZonedDateTime timestamp;
 }
